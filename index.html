@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projectile Simulator - Cliff Launch</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: top;
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px;
+            box-sizing: border-box;
+        }
+        .quiz-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            width: 750px;
+            padding: 28px;
+            box-sizing: border-box;
+        }
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-top: 0;
+            margin-bottom: 4px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #34495e;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+            font-size: 0.9em;
+        }
+        .score-row {
+            display: flex;
+            justify-content: space-around;
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 16px;
+        }
+        .correct { color: #2ecc71; }
+        .incorrect { color: #e74c3c; }
+        .graphic-container {
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 16px;
+            position: relative;
+            background-color: #fff;
+            margin-bottom: 20px;
+        }
+        .id-badge {
+            position: absolute;
+            top: 8px;
+            right: 12px;
+            font-size: 11px;
+            color: #aaa;
+            font-family: monospace;
+        }
+        .diagram {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .parameters-box {
+            background-color: #f0f4f8;
+            border-radius: 8px;
+            padding: 14px 20px;
+            margin-bottom: 16px;
+        }
+        .param-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            row-gap: 10px;
+            font-weight: bold;
+            font-size: 1em;
+        }
+        .p-left { color: #333; }
+        .p-right { color: #2ecc71; text-align: right; }
+        .p-blue-right { color: #2980b9; text-align: right; }
+        .instruction-banner {
+            background-color: #ffe6dc;
+            color: #e65c00;
+            text-align: center;
+            padding: 8px;
+            border-radius: 20px;
+            font-size: 0.95em;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        .inputs-container {
+            margin-top: 10px;
+        }
+        .input-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            font-weight: bold;
+        }
+        .input-group label {
+            width: 50%;
+            font-size: 1em;
+        }
+        .label-green { color: #2ecc71; }
+        .label-purple { color: #8e44ad; }
+        .label-blue { color: #2980b9; }
+        .input-wrapper {
+            width: 50%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .input-group input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1em;
+            box-sizing: border-box;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .deg-btn {
+            background-color: #7f8c8d;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            width: 34px;
+            height: 34px;
+            font-size: 1.1em;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .deg-btn:hover { background-color: #616a6b; }
+        .feedback-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            background-color: transparent;
+            flex-shrink: 0;
+        }
+        .dot-correct { background-color: #2ecc71; }
+        .dot-incorrect { background-color: #e74c3c; }
+        .dot-syntax { background-color: #e67e22; box-shadow: 0 0 8px #e67e22; }
+        .dot-warning { background-color: #f1c40f; box-shadow: 0 0 8px #f1c40f; }
+        .button-row { display: flex; gap: 12px; margin-top: 24px; }
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-submit { background-color: #3498db; color: white; }
+        .btn-submit:hover { background-color: #2980b9; }
+        .btn-reset { background-color: #e67e22; color: white; }
+        .btn-reset:hover { background-color: #d35400; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-card">
+    <h2>Projectile Simulator</h2>
+    <div class="subtitle">Cliff Launch Edition</div>
+    
+    <div class="score-row">
+        <span class="correct">Correct: <span id="correct-count">0</span></span>
+        <span class="incorrect">Incorrect: <span id="incorrect-count">0</span></span>
+    </div>
+
+    <div class="graphic-container">
+        <span class="id-badge">ID: <span id="sim-id">---------</span></span>
+        <svg class="diagram" viewBox="0 0 450 180">
+            <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#e74c3c" />
+                </marker>
+            </defs>
+            <!-- Sky background -->
+            <rect x="0" y="0" width="450" height="155" fill="#ecf0f1" rx="4"/>
+            <!-- The Cliff Structure -->
+            <path d="M 0 90 L 60 90 L 60 155 L 450 155" fill="none" stroke="#7f8c8d" stroke-width="4"/>
+            <rect x="0" y="92" width="58" height="63" fill="#bdc3c7"/>
+            <rect x="62" y="157" width="388" height="23" fill="#bdc3c7"/>
+            <!-- Trajectory Path -->
+            <path id="svg-path" d="M 60 90 Q 200 20 400 155" fill="none" stroke="#e74c3c" stroke-width="2" stroke-dasharray="5,5" marker-mid="url(#arrow)" marker-end="url(#arrow)"/>
+        </svg>
+    </div>
+
+    <div class="parameters-box">
+        <div class="param-grid">
+            <span class="p-left">g = -9.81 m/s²</span>
+            <span class="p-right" id="param-1">--</span>
+            <span class="p-left" id="param-2">--</span>
+            <span class="p-blue-right" id="param-3">--</span>
+        </div>
+    </div>
+
+    <div class="instruction-banner">
+        Round time to 1 decimal place. Round all other answers to the nearest whole number.
+    </div>
+
+    <div class="inputs-container">
+          <div class="input-group">
+              <label id="label-1" class="label-green" for="input-1">Step 1:</label>
+              <div class="input-wrapper">
+                  <input type="text" id="input-1" placeholder="">
+                  <button class="deg-btn" id="deg-btn-1" onclick="insertDegree('input-1')" title="Insert degree symbol">°</button>
+                  <span class="feedback-dot" id="dot-1"></span>
+              </div>
+          </div>
+          <div class="input-group">
+              <label id="label-2" class="label-purple" for="input-2">Step 2:</label>
+              <div class="input-wrapper">
+                  <input type="text" id="input-2" placeholder="">
+                  <button class="deg-btn" id="deg-btn-2" onclick="insertDegree('input-2')" title="Insert degree symbol">°</button>
+                  <span class="feedback-dot" id="dot-2"></span>
+              </div>
+          </div>
+          <div class="input-group">
+              <label id="label-3" class="label-blue" for="input-3">Step 3:</label>
+              <div class="input-wrapper">
+                  <input type="text" id="input-3" placeholder="">
+                  <span class="feedback-dot" id="dot-3"></span>
+              </div>
+          </div>
+    </div>
+
+    <div class="button-row">
+        <button class="btn btn-submit" onclick="checkAnswers()">Submit Answer</button>
+        <button class="btn btn-reset" onclick="generateNewProblem()">Next/Reset Scenario</button>
+    </div>
+</div>
+
+<script>
+    let correctTotal = 0;
+    let incorrectTotal = 0;
+    let currentScenario = 1;
+    
+    let targets = {
+        ans1: { exact: 0, roundedBuild: 0, unit: "", isTime: false },
+        ans2: { exact: 0, roundedBuild: 0, unit: "", isTime: false },
+        ans3: { exact: 0, roundedBuild: 0, unit: "", isTime: false }
+    };
+
+    const G_MAG = 9.81;
+
+    function insertDegree(inputId) {
+        const input = document.getElementById(inputId);
+        input.value += "°";
+        input.focus();
+    }
+
+    function generateId() {
+        const now = new Date();
+        const fullYearString = String(now.getFullYear());
+        const yearDigit = fullYearString.charAt(fullYearString.length - 1);
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const randomDigits = String(Math.floor(1000 + Math.random() * 9000));
+        return `${yearDigit}${month}${day}${randomDigits}`;
+    }
+
+    function generateNewProblem() {
+        const submitBtn = document.querySelector(".btn-submit");
+        submitBtn.innerText = "Submit Answer";
+        submitBtn.style.backgroundColor = "#3498db"; 
+        
+        document.getElementById("deg-btn-1").style.display = "none";
+        document.getElementById("deg-btn-2").style.display = "none";
+
+        for (let i = 1; i <= 3; i++) {
+            let inputEl = document.getElementById(`input-${i}`);
+            let dotEl = document.getElementById(`dot-${i}`);
+            inputEl.disabled = false;
+            inputEl.value = "";
+            inputEl.style.backgroundColor = "#fff";
+            inputEl.onclick = null;
+            dotEl.className = "feedback-dot";
+        }
+
+        currentScenario = Math.floor(Math.random() * 4) + 1;
+
+        // Base vector seeds
+        let h = Math.floor(Math.random() * 30) + 20;     // Cliff height: 20m - 50m
+        let v_ix = Math.floor(Math.random() * 15) + 15;   // Horizontal: 15m/s - 30m/s
+        let angleDeg = Math.floor(Math.random() * 35) + 15; // Angle magnitude: 15° - 50°
+        
+        let angleRad = (angleDeg * Math.PI) / 180;
+        let v_iy = 0, t = 0, dx = 0;
+
+        if (currentScenario === 1 || currentScenario === 2) {
+            // Upward launches
+            v_iy = v_ix * Math.tan(angleRad);
+            let v_fy_landing = -Math.sqrt(v_iy * v_iy + 2 * G_MAG * h);
+            t = (v_fy_landing - v_iy) / -G_MAG;
+            dx = v_ix * t;
+        } else {
+            // Downward launches
+            v_iy = -v_ix * Math.tan(angleRad); // Initial vertical is negative
+            let v_fy_landing = -Math.sqrt(v_iy * v_iy + 2 * G_MAG * h);
+            t = (v_fy_landing - v_iy) / -G_MAG;
+            dx = v_ix * t;
+        }
+
+        // Loop protection to guarantee logical workspace metrics
+        if (t < 1.5 || dx < 30 || t > 8.0) {
+            generateNewProblem();
+            return;
+        }
+
+        if (currentScenario === 1) {
+            setupScenarioOne(h, v_ix, v_iy, angleDeg);
+        } else if (currentScenario === 2) {
+            setupScenarioTwo(h, v_ix, v_iy, t, dx);
+        } else if (currentScenario === 3) {
+            setupScenarioThree(h, v_ix, v_iy, angleDeg, t, dx);
+        } else if (currentScenario === 4) {
+            setupScenarioFour(h, v_ix, v_iy, t, dx);
+        }
+
+        updateSVGGraphic(currentScenario, angleDeg, dx);
+    }
+
+// SCENARIO 1: Upward Launch - Bypass Quadratic Formula via Final Vertical Velocity
+    function setupScenarioOne(h, trueVix, trueViy, angle) {
+        let displayH = Math.round(h);
+        let trueVi = Math.sqrt(trueVix*trueVix + trueViy*trueViy);
+        let displayVi = Math.round(trueVi);
+        let displayAngle = Math.round(angle);
+
+        document.getElementById("param-1").innerText = `Cliff height = ${displayH} m`;
+        document.getElementById("param-2").innerHTML = `Launch velocity = ${displayVi} m/s at ${displayAngle}° above horizontal`;
+        document.getElementById("param-3").innerText = `Calculate the values below`;
+
+        document.getElementById("label-1").innerHTML = "Final vertical velocity V<sub>V</sub> (at impact):";
+        document.getElementById("input-1").placeholder = "e.g. -34 m/s";
+        document.getElementById("label-2").innerText = "Time of flight:";
+        document.getElementById("input-2").placeholder = "e.g. 4.2 s";
+        document.getElementById("label-3").innerText = "Magnitude of impact velocity:";
+        document.getElementById("input-3").placeholder = "e.g. 41 m/s";
+
+        // Rounded Build Calculations
+        let rad = (displayAngle * Math.PI) / 180;
+        let bVix = displayVi * Math.cos(rad);
+        let bViy = displayVi * Math.sin(rad);
+        
+        let bVfy = -Math.sqrt(bViy * bViy + 2 * G_MAG * displayH); 
+        let bT = parseFloat(((bVfy - bViy) / -G_MAG).toFixed(1));
+        let bVfTotal = Math.round(Math.sqrt(bVix * bVix + bVfy * bVfy));
+
+        // System True Values
+        let trueVfy = -Math.sqrt(trueViy * trueViy + 2 * G_MAG * h);
+        let trueT = (trueVfy - trueViy) / -G_MAG;
+        let trueVfTotal = Math.sqrt(trueVix * trueVix + trueVfy * trueVfy);
+
+        targets.ans1 = { exact: Math.round(trueVfy), roundedBuild: Math.round(bVfy), unit: "m/s", isTime: false };
+        targets.ans2 = { exact: parseFloat(trueT.toFixed(1)), roundedBuild: bT, unit: "s", isTime: true };
+        targets.ans3 = { exact: Math.round(trueVfTotal), roundedBuild: bVfTotal, unit: "m/s", isTime: false };
+    }
+
+// SCENARIO 2: Upward Launch - Component Breakdown
+    function setupScenarioTwo(h, trueVix, trueViy, trueT, trueDx) {
+        let displayH = Math.round(h);
+        let displayVix = Math.round(trueVix);
+        let displayViy = Math.round(trueViy);
+
+        document.getElementById("param-1").innerText = `Cliff height = ${displayH} m`;
+        // Added a <br> here to force components to start clean on a new line
+        document.getElementById("param-2").innerHTML = `Initial components:<br>V<sub>H</sub> = ${displayVix} m/s, V<sub>V</sub> = ${displayViy} m/s (upward)`;
+        document.getElementById("param-3").innerText = `Calculate the values below`;
+
+        document.getElementById("label-1").innerText = "Launch angle:";
+        document.getElementById("input-1").placeholder = "e.g. 35°";
+        document.getElementById("deg-btn-1").style.display = "flex";
+        document.getElementById("label-2").innerText = "Flight time:";
+        document.getElementById("input-2").placeholder = "e.g. 4.5 s";
+        document.getElementById("label-3").innerText = "Range:";
+        document.getElementById("input-3").placeholder = "e.g. 95 m";
+
+        // Rounded Build Calculations
+        let bAngle = Math.round((Math.atan2(displayViy, displayVix) * 180) / Math.PI);
+        let bVfy = -Math.sqrt(displayViy * displayViy + 2 * G_MAG * displayH);
+        let bT = parseFloat(((bVfy - displayViy) / -G_MAG).toFixed(1));
+        let bDx = Math.round(displayVix * bT);
+
+        // True Math
+        let trueAngle = Math.round((Math.atan2(trueViy, trueVix) * 180) / Math.PI);
+        let trueVfy = -Math.sqrt(trueViy * trueViy + 2 * G_MAG * h);
+        let trueTCalculated = (trueVfy - trueViy) / -G_MAG;
+
+        targets.ans1 = { exact: trueAngle, roundedBuild: bAngle, unit: "°", isTime: false };
+        targets.ans2 = { exact: parseFloat(trueTCalculated.toFixed(1)), roundedBuild: bT, unit: "s", isTime: true };
+        targets.ans3 = { exact: Math.round(trueVix * trueTCalculated), roundedBuild: bDx, unit: "m", isTime: false };
+    }
+
+    // SCENARIO 3: Downward Launch - Clean Vector Components
+    function setupScenarioThree(h, trueVix, trueViy, angle, trueT, trueDx) {
+        let displayH = Math.round(h);
+        let displayVix = Math.round(trueVix);
+        let displayViyMag = Math.abs(Math.round(trueViy));
+
+        document.getElementById("param-1").innerText = `Cliff height = ${displayH} m`;
+        // Added a <br> here as well to keep formatting uniform for downward launches
+        document.getElementById("param-2").innerHTML = `Thrown downwards with components:<br>V<sub>H</sub> = ${displayVix} m/s, V<sub>V</sub> = ${displayViyMag} m/s`;
+        document.getElementById("param-3").innerText = `Calculate the values below (remember initial vertical velocity is downward!)`;
+
+        document.getElementById("label-1").innerText = "Launch angle is below the horizontal:";
+        document.getElementById("input-1").placeholder = "e.g. 31°";
+        document.getElementById("deg-btn-1").style.display = "flex";
+        
+        document.getElementById("label-2").innerText = "Flight time:";
+        document.getElementById("input-2").placeholder = "e.g. 2.4 s";
+        
+        document.getElementById("label-3").innerText = "Range:";
+        document.getElementById("input-3").placeholder = "e.g. 48 m";
+
+        // Rounded Build Calculations
+        let bAngle = Math.round((Math.atan2(displayViyMag, displayVix) * 180) / Math.PI);
+        let bViy = -displayViyMag;
+        let bVfy = -Math.sqrt(bViy * bViy + 2 * G_MAG * displayH);
+        let bT = parseFloat(((bVfy - bViy) / -G_MAG).toFixed(1));
+        let bDx = Math.round(displayVix * bT);
+
+        // True system answers
+        let trueVfy = trueViy - G_MAG * trueT;
+
+        targets.ans1 = { exact: Math.round(angle), roundedBuild: bAngle, unit: "°", isTime: false };
+        targets.ans2 = { exact: parseFloat(trueT.toFixed(1)), roundedBuild: bT, unit: "s", isTime: true };
+        targets.ans3 = { exact: Math.round(trueDx), roundedBuild: bDx, unit: "m", isTime: false };
+    }
+
+    // SCENARIO 4: Downward Launch - Clean Range-to-Time Walkthrough
+    function setupScenarioFour(h, trueVix, trueViy, trueT, trueDx) {
+        let trueVi = Math.sqrt(trueVix*trueVix + trueViy*trueViy);
+        let displayVi = Math.round(trueVi);
+        let displayAngle = Math.round(Math.abs((Math.atan2(trueViy, trueVix) * 180) / Math.PI));
+        let displayDx = Math.round(trueDx);
+
+        document.getElementById("param-1").innerText = `Range = ${displayDx} m`;
+        document.getElementById("param-2").innerHTML = `Thrown downwards at = ${displayVi} m/s, at ${displayAngle}° below horizontal`;
+        document.getElementById("param-3").innerText = `Calculate the values below.`;
+
+        document.getElementById("label-1").innerHTML = "Horizontal velocity V<sub>H</sub>:";
+        document.getElementById("input-1").placeholder = "e.g. 24 m/s";
+        
+        document.getElementById("label-2").innerText = "Flight time:";
+        document.getElementById("input-2").placeholder = "e.g. 2.5 s";
+        
+        document.getElementById("label-3").innerText = "Cliff height:";
+        document.getElementById("input-3").placeholder = "e.g. 45 m";
+
+        // Rounded Build Calculations
+        let rad = (displayAngle * Math.PI) / 180;
+        let bVix = Math.round(displayVi * Math.cos(rad));
+        let bViy = -displayVi * Math.sin(rad);
+        let bT = parseFloat((displayDx / bVix).toFixed(1));
+        let bH = Math.round(Math.abs(bViy * bT - 0.5 * G_MAG * bT * bT));
+
+        targets.ans1 = { exact: Math.round(trueVix), roundedBuild: bVix, unit: "m/s", isTime: false };
+        targets.ans2 = { exact: parseFloat(trueT.toFixed(1)), roundedBuild: bT, unit: "s", isTime: true };
+        targets.ans3 = { exact: Math.round(h), roundedBuild: bH, unit: "m", isTime: false };
+    }
+    function updateSVGGraphic(scenario, angle, dx) {
+        let targetX = 60 + (dx * 1.3);
+        if (targetX > 430) targetX = 430;
+
+        let rad = (angle * Math.PI) / 180;
+        let peakX, peakY;
+
+        if (scenario === 1 || scenario === 2) {
+            // Upward Curve
+            peakX = 60 + (targetX - 60) * 0.35;
+            peakY = 90 - (Math.tan(rad) * (targetX - 60)) * 0.25;
+            if (peakY < 10) peakY = 10;
+        } else {
+            // Downward Curve
+            peakX = 60 + (targetX - 60) * 0.4;
+            peakY = 90 + (Math.tan(rad) * (targetX - 60)) * 0.3;
+            if (peakY > 145) peakY = 142;
+        }
+
+        document.getElementById("svg-path").setAttribute("d", `M 60 90 Q ${peakX} ${peakY} ${targetX} 155`);
+    }
+
+    function parseStrictInput(val) {
+        let match = val.match(/^([+-]?\d+(?:\.\d+)?)\s([a-z\/°]+)$/);
+        if (!match) {
+            let degFallback = val.match(/^(\d+(?:\.\d+)?)(°)$/);
+            if (degFallback) {
+                return { num: parseFloat(degFallback[1]), unit: "°", raw: val };
+            }
+            return { num: NaN, unit: "BAD_NOTATION", raw: val };
+        }
+        return { num: parseFloat(match[1]), unit: match[2], raw: val };
+    }
+
+    function checkAnswers() {
+        const submitBtn = document.querySelector(".btn-submit");
+
+        if (submitBtn.innerText === "Next Problem") {
+            generateNewProblem();
+            return;
+        }
+
+        let inputs = [
+            parseStrictInput(document.getElementById("input-1").value),
+            parseStrictInput(document.getElementById("input-2").value),
+            parseStrictInput(document.getElementById("input-3").value)
+        ];
+
+        let targetArr = [targets.ans1, targets.ans2, targets.ans3];
+        let states = []; 
+        let hasMathError = false;
+        let hasSyntaxError = false;
+        let hasRoundingError = false;
+
+        for (let i = 0; i < 3; i++) {
+            let inp = inputs[i];
+            let tgt = targetArr[i];
+
+            if (inp.unit === "BAD_NOTATION" || inp.unit !== tgt.unit) {
+                states[i] = "syntax";
+                hasSyntaxError = true;
+                continue;
+            }
+
+            let isExactMath = false;
+            let isRoundedMath = false;
+
+            if (tgt.isTime) {
+                isExactMath = Math.abs(inp.num - tgt.exact) <= 0.05;
+                isRoundedMath = Math.abs(inp.num - tgt.roundedBuild) <= 0.05;
+            } else {
+                isExactMath = Math.abs(inp.num - tgt.exact) <= 1;
+                isRoundedMath = Math.abs(inp.num - tgt.roundedBuild) <= 1;
+            }
+
+            if (isExactMath) {
+                states[i] = "correct";
+            } else if (isRoundedMath && !isExactMath) {
+                states[i] = "rounding";
+                hasRoundingError = true;
+            } else {
+                states[i] = "math";
+                hasMathError = true;
+            }
+        }
+
+        if (hasMathError) {
+            incorrectTotal++;
+            document.getElementById("incorrect-count").innerText = incorrectTotal;
+
+            for (let i = 0; i < 3; i++) {
+                let el = document.getElementById(`input-${i+1}`);
+                let dot = document.getElementById(`dot-${i+1}`);
+                el.disabled = true;
+
+                if (states[i] === "correct") {
+                    dot.className = "feedback-dot dot-correct";
+                } else {
+                    dot.className = "feedback-dot dot-incorrect";
+                    let cleanVal = el.value.split(" (")[0];
+                    let spacer = targetArr[i].unit === "°" ? "" : " ";
+                    let targetStringDisplay = targetArr[i].isTime ? targetArr[i].exact.toFixed(1) : targetArr[i].exact;
+                    el.value = `${cleanVal} (Expected: ${targetStringDisplay}${spacer}${targetArr[i].unit})`;
+                }
+            }
+            submitBtn.innerText = "Next Problem";
+            submitBtn.style.backgroundColor = "#e74c3c";
+
+        } else if (hasSyntaxError) {
+            for (let i = 0; i < 3; i++) {
+                let el = document.getElementById(`input-${i+1}`);
+                let dot = document.getElementById(`dot-${i+1}`);
+
+                if (states[i] === "correct") {
+                    el.disabled = true;
+                    dot.className = "feedback-dot dot-correct";
+                } else if (states[i] === "syntax") {
+                    dot.className = "feedback-dot dot-syntax"; 
+                    let cleanVal = el.value.split(" (")[0];
+                    let msg = targetArr[i].unit === "°" ? "Check unit symbol format!" : "Check spacing/lowercase unit!";
+                    el.value = `${cleanVal} (${msg})`;
+                    
+                    el.onclick = function() {
+                        if (this.value.includes("Check")) {
+                            this.value = this.value.split(" (")[0];
+                        }
+                    };
+                }
+            }
+        } else if (hasRoundingError) {
+            for (let i = 0; i < 3; i++) {
+                let el = document.getElementById(`input-${i+1}`);
+                let dot = document.getElementById(`dot-${i+1}`);
+
+                if (states[i] === "correct") {
+                    el.disabled = true;
+                    dot.className = "feedback-dot dot-correct";
+                } else if (states[i] === "rounding") {
+                    dot.className = "feedback-dot dot-warning";
+                    let cleanVal = el.value.split(" (")[0];
+                    el.value = `${cleanVal} (Don't use rounded values!)`;
+                    
+                    el.onclick = function() {
+                        if (this.value.includes("(Don't use rounded values!)")) {
+                            this.value = this.value.split(" (")[0];
+                        }
+                    };
+                }
+            }
+        } else {
+            correctTotal++;
+            document.getElementById("correct-count").innerText = correctTotal;
+
+            for (let i = 0; i < 3; i++) {
+                document.getElementById(`input-${i+1}`).disabled = true;
+                document.getElementById(`dot-${i+1}`).className = "feedback-dot dot-correct";
+            }
+            submitBtn.innerText = "Next Problem";
+            submitBtn.style.backgroundColor = "#2ecc71";
+        }
+    }
+
+    window.onload = function() {
+        document.getElementById("sim-id").innerText = generateId(); 
+        generateNewProblem();                                       
+    };
+</script>
+
+</body>
+</html>
